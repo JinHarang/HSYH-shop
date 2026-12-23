@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관리자 · 상품·프로모션 · 헤이시 HSYH</title>
+<meta name="claude:search" content="연습용 굿즈 쇼핑몰 헤이시의 관리자 화면입니다. 상품(상품 관리·리뷰 관리·리뷰 분석)과 프로모션(카테고리 할인·이벤트 쿠폰·선착순 쿠폰·쿠폰북·기프트카드)을 탭으로 골라 씁니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#ffffff">
+<script>/* 관리자로 로그인하지 않았으면 화면을 그리기 전에 로그인 페이지로 (어느 기능이었는지 함께 넘김) */
+try{if(!(sessionStorage.getItem("hsyhauth")==="1"||localStorage.getItem("hsyhauth")==="1"))location.replace("login.html#"+((location.hash.match(/^#([a-z]+)/)||[])[1]||"manage"))}catch(e){location.replace("login.html#manage")}</script>
+</head>
+<body data-file="admin" data-page="manage">
+<div id="siteHeader"></div>
+
+<main>
+<div id="admBars"></div>
+<section class="band" data-tab="manage" hidden><div class="wrap">
+  <div class="sec-h"><div><h1>상품 관리</h1><p id="mgIntro">연습용 상품의 이미지, 가격, 정보를 직접 바꿔 보세요. 바꾼 내용은 지금 쓰는 브라우저에만 저장돼요.</p></div>
+    <div class="tools"><a class="pill" href="products.html">쇼핑몰에서 보기</a><button class="pill on" id="newBtn" type="button">새 상품 추가</button></div></div>
+  <div class="srvbox" id="msrvBox" hidden role="status" aria-live="polite">
+    <p id="msrvMsg"></p>
+    <form class="srvlogin" id="msrvForm" hidden autocomplete="off">
+      <label class="field">관리자 아이디<input id="msrvId" value="HSYH" autocomplete="username"></label>
+      <label class="field">관리자 비밀번호<input id="msrvPw" type="password" autocomplete="current-password" placeholder="서버 창에 나온 비밀번호"></label>
+      <button class="pill main" type="submit">로그인하고 서버에 저장</button>
+      <span class="err" id="msrvErr"></span>
+    </form>
+    <div class="tools" id="msrvTools" hidden><button class="pill sm" type="button" id="msrvRetry">다시 저장하기</button><button class="pill sm" type="button" id="msrvUpload" hidden>이 브라우저의 상품을 서버에 올리기</button></div>
+  </div>
+  <div class="adm">
+    <div class="alist"><div class="abar"><b id="aCount"></b><span class="hint">랭킹 순서대로 보여요</span></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>이미지</th><th>상품</th><th>캐릭터</th><th class="num">판매가</th><th>표시</th><th>관리</th></tr></thead><tbody id="aBody"></tbody></table></div></div>
+
+    <form class="aform" id="aform" novalidate>
+      <h2 id="fTitle">새 상품 추가</h2>
+      <div class="imgrow"><div class="fprev" id="fPrev"></div>
+        <div><label class="drop" id="drop" tabindex="0">상품 이미지 올리기<small>눌러서 고르거나 파일을 끌어다 놓으세요 (JPG·PNG·WebP)</small><input type="file" id="fFile" accept="image/*" hidden></label>
+        <button type="button" class="pill sm" id="imgClear" hidden>이미지 지우고 일러스트 쓰기</button></div></div>
+      <p class="hint" style="margin:0">이미지를 올리지 않으면 아래에서 고른 일러스트가 보여요.</p>
+      <div class="two" id="artRow"><label class="field">일러스트 모양<select id="fArt"></select></label><label class="field">일러스트 색<select id="fCol"></select></label></div>
+      <label class="field">상품명 *<input id="fName" maxlength="40" autocomplete="off"></label><span class="err" id="eName"></span>
+      <label class="field">브랜드<input id="fBrand" maxlength="20" placeholder="헤이시" autocomplete="off"></label>
+      <div class="two"><label class="field">캐릭터<select id="fCat"></select></label><label class="field">기획전<select id="fEv"><option value="">없음</option><option value="winter">말랑말랑 인형 모음</option><option value="gift">만 원대 선물 고르기</option></select></label></div>
+      <label class="field">정가 (원) *<input id="fPrice" type="number" inputmode="numeric" min="1" step="100"></label>
+      <span class="err" id="ePrice"></span>
+      <p class="hint" id="fOff" style="margin:0">할인은 <button type="button" class="linkbtn" data-open-tool="catsale">관리자 › 프로모션 › 카테고리 할인</button>에서 정해요. 상품 하나의 할인가도 거기서 '할인가 지정'으로 정할 수 있어요.</p>
+      <div class="two"><label class="field">랭킹 순서<input id="fRank" type="number" inputmode="numeric" min="1"></label><label class="chk"><input type="checkbox" id="fNew"> 신상품으로 표시</label></div>
+      <label class="field">상품 설명<textarea id="fDesc" rows="3" maxlength="300" placeholder="상품 상세 페이지에 보여줄 설명"></textarea></label>
+      <button class="pill main" type="submit" id="fSave">상품 추가하기</button>
+      <a class="pill" id="fView" href="#" hidden>상세 페이지에서 보기</a>
+    </form>
+  </div>
+
+  <details class="bk"><summary>백업과 초기화</summary>
+    <p>다른 브라우저로 옮기거나 보관하려면 백업 내용을 복사해 두세요. 붙여 넣은 백업을 불러오면 지금 상품 목록이 그 내용으로 바뀌어요.</p>
+    <div class="tools"><button class="pill sm" type="button" id="bkCopy">백업 내용 복사</button><button class="pill sm" type="button" id="bkLoad">붙여 넣은 백업 불러오기</button><button class="pill sm" type="button" id="bkReset">기본 상품으로 되돌리기</button></div>
+    <textarea id="bkText" rows="4" placeholder="여기에 백업 내용을 붙여 넣으세요" aria-label="백업 내용"></textarea>
+  </details>
+</div></section>
+<!-- 리뷰 관리: js/reviews.js가 data-review-slot="admin" 칸을 채워요 (확인 대기·숨김·답글·지우기) -->
+<section class="band" data-tab="reviews" hidden><div class="wrap">
+  <div class="sec-h"><div><h1>리뷰 관리</h1><p>손님이 남긴 리뷰를 보고 답글을 달거나 숨겨요. 연락처·욕설·다른 사이트 주소가 있는 리뷰는 자동으로 '확인 대기'가 되고, 확인하기 전에는 손님에게 보이지 않아요.</p></div></div>
+  <div class="rv-slot" data-review-slot="admin"><p class="rv-soon">리뷰를 불러오는 중이에요…</p></div>
+</div></section>
+<!-- 리뷰 분석 에이전트: js/reviews.js (숫자는 js/core.js analyzeReviews, 문장은 AI · 에이전트 설명 .claude/agents/review-analyst.md) -->
+<section class="band" data-tab="reviewai" hidden><div class="wrap">
+  <div class="sec-h"><div><h1>리뷰 분석</h1><p>리뷰 분석 에이전트가 손님 리뷰를 상품별·주제별로 정리하고, 불만 리뷰와 다음에 할 일을 알려 줘요.</p></div>
+    <div class="tools">
+      <label class="hint" for="raDays">기간</label>
+      <select class="pill" id="raDays"><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option><option value="0" selected>전체</option></select>
+      <button type="button" class="pill" id="raRun">다시 분석</button>
+      <button type="button" class="pill" id="raDemo" hidden>연습용 예시 리뷰 넣고 분석하기</button>
+      <span id="raAiBox" hidden><button type="button" class="pill" id="raAiBtn" title="계산된 숫자는 그대로 두고 AI가 요약 문장만 다듬어요">AI로 요약 다듬기</button></span>
+      <button type="button" class="pill main" id="raDl" disabled>보고서 내려받기 (.md)</button>
+    </div>
+  </div>
+  <p class="inbox-status" id="raStatus" role="status">리뷰를 불러오는 중이에요…</p>
+  <p class="hint" id="raAiNote" role="status"></p>
+  <div id="raReport" aria-live="polite"></div>
+  <details class="bk"><summary>리뷰 분석 에이전트가 하는 일</summary>
+    <p>1) 상품별로 좋은 점·아쉬운 점을 한 줄로 요약해요. 2) 배송·포장·품질·크기·가격·디자인·선물 이야기를 묶어 좋다는 말과 아쉽다는 말을 세요. 3) 별점 1~2점, 파손·불량·배송 문제 리뷰를 먼저 보여 줘요. 4) 연락처·욕설·다른 사이트 주소가 있는 리뷰는 자동으로 숨겨 두고 확인을 기다려요. 5) 별점이 높은 상품은 배너 후보로, 낮은 상품은 점검 대상으로 알려 줘요.</p>
+    <p>숫자는 모두 프로그램(js/core.js)이 계산하고, AI는 계산된 집계와 짧은 예시 문장만 보고 문장을 다듬어요. 닉네임·아이디와 확인 대기 리뷰의 내용은 AI에게 보내지 않아요. 숨기기·답글·배너 변경은 사장님이 직접 해요.</p>
+  </details>
+</div></section>
+<section class="band promo-tool" data-tab="catsale" hidden><div class="wrap"><div class="tool-hero" data-tool-hero></div><div class="th-grid" data-tool-root></div></div></section>
+<section class="band promo-tool" data-tab="evcoupon" hidden><div class="wrap"><div class="tool-hero" data-tool-hero></div><div class="th-grid" data-tool-root></div></div></section>
+<section class="band promo-tool" data-tab="earlybird" hidden><div class="wrap"><div class="tool-hero" data-tool-hero></div><div class="th-grid" data-tool-root></div></div></section>
+<section class="band promo-tool" data-tab="cpbook" hidden><div class="wrap"><div class="tool-hero" data-tool-hero></div><div class="th-grid" data-tool-root></div></div></section>
+<section class="band promo-tool" data-tab="gcadmin" hidden><div class="wrap"><div class="tool-hero" data-tool-hero></div><div class="th-grid" data-tool-root></div></div></section>
+</main>
+
+<div id="siteFooter"></div>
+<script src="js/core.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

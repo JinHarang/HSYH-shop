@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관리자 · 고객·사이트 · 헤이시 HSYH</title>
+<meta name="claude:search" content="연습용 굿즈 쇼핑몰 헤이시의 관리자 화면입니다. 고객(고객센터·계정 관리·방문자 분석)과 사이트(테마·배너·사이트점검)를 탭으로 골라 씁니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#ffffff">
+<script>/* 관리자로 로그인하지 않았으면 화면을 그리기 전에 로그인 페이지로 (어느 기능이었는지 함께 넘김) */
+try{if(!(sessionStorage.getItem("hsyhauth")==="1"||localStorage.getItem("hsyhauth")==="1"))location.replace("login.html#"+((location.hash.match(/^#([a-z]+)/)||[])[1]||"inbox"))}catch(e){location.replace("login.html#inbox")}</script>
+</head>
+<body data-file="insight" data-page="inbox">
+<div id="siteHeader"></div>
+
+<main>
+<div id="admBars"></div>
+<section class="band" data-tab="inbox" hidden><div class="wrap">
+  <div class="sec-h"><div><h1>관리자 고객센터</h1><p>손님이 AI 도우미의 '고객센터'로 보낸 문의예요. 메시지는 <b id="srvWhere">상담 저장소</b>에 저장되고, AI 없이 관리자가 직접 답장해요. 여러 컴퓨터에서 같은 목록을 보고 동시에 답할 수 있어요.</p></div>
+    <div class="tools"><span id="gasTools" hidden><button type="button" class="pill sm" id="notifyOn">경고 알림 켜기</button> <button type="button" class="pill sm" id="cleanNow">지금 정리하기</button></span> <button type="button" class="pill sm" id="pwOpen" hidden>관리자 계정 바꾸기</button> <button type="button" class="pill sm" id="srvLogout" hidden>로그아웃</button></div></div>
+  <section class="usage" id="usage" hidden aria-label="오늘 사용량"><div class="u-head"><b>오늘 상담 저장소 사용량</b><span class="hint u-date"></span></div><div class="u-rows"></div>
+    <p class="u-warn" id="usageWarn" role="alert" hidden></p></section>
+  <p class="inbox-status" id="status" role="status">연결하는 중이에요…</p>
+
+  <form class="lbox srv-login" id="srvLogin" hidden novalidate>
+    <h2>상담 저장소 관리자 로그인</h2>
+    <p class="sub">쇼핑몰 로그인과 별개예요. 로컬 서버를 켠 창에 나온 고객센터 관리자 아이디와 비밀번호를 입력하세요. (Apps Script를 쓸 때는 스크립트 속성의 ADMIN_ID, ADMIN_PW)</p>
+    <label class="field">아이디<input id="srvId" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label class="field">비밀번호<input id="srvPw" type="password" autocomplete="current-password"></label>
+    <span class="err" id="srvErr" role="alert"></span>
+    <button class="pill main" type="submit">로그인</button>
+  </form>
+
+  <form class="lbox pw-box" id="pwForm" hidden novalidate>
+    <h2>고객센터 관리자 계정 바꾸기</h2>
+    <div class="ltabs" role="tablist" aria-label="바꿀 항목">
+      <button type="button" role="tab" id="pwTabId" aria-selected="true">아이디 바꾸기</button>
+      <button type="button" role="tab" id="pwTabPw" aria-selected="false">비밀번호 바꾸기</button>
+    </div>
+    <p class="sub" id="pwWhere">새 비밀번호는 상담 저장소에 저장돼요. 바꾸면 다른 컴퓨터에 로그인된 고객센터는 모두 로그아웃돼요.</p>
+    <label class="field">지금 비밀번호<input id="pwOld" type="password" autocomplete="current-password"></label>
+    <div id="pwIdRow"><label class="field">새 아이디<input id="pwNewId" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" aria-describedby="pwRuleId"></label>
+      <p class="hint" id="pwRuleId">영문·숫자·. _ - 로 4~20자</p></div>
+    <div id="pwPwRow" hidden><label class="field">새 비밀번호<input id="pwNew" type="password" autocomplete="new-password" minlength="8" maxlength="64" aria-describedby="pwRule"></label>
+      <label class="field">새 비밀번호 한 번 더<input id="pwNew2" type="password" autocomplete="new-password" maxlength="64"></label>
+      <p class="hint" id="pwRule">8~64자, 앞뒤 빈칸 없이, 지금 비밀번호나 아이디와 다르게.</p></div>
+    <span class="err" id="pwErr" role="alert"></span>
+    <div class="tools"><button class="pill main" type="submit" id="pwSubmit">아이디 바꾸기</button> <button class="pill" type="button" id="pwCancel">취소</button></div>
+  </form>
+
+  <div class="inbox" id="inbox">
+    <aside class="threads" aria-label="대화 목록">
+      <div class="th-head"><b id="count">대화 0개</b><span class="hint" id="waitCount"></span></div>
+      <div class="th-tools">
+        <div class="seg-btns" role="group" aria-label="목록 보기"><button type="button" class="pill sm" data-filter="all" aria-pressed="true">전체</button><button type="button" class="pill sm" data-filter="wait" aria-pressed="false">답장 대기</button><button type="button" class="pill sm" data-filter="arch" aria-pressed="false">보관됨</button></div>
+        <button type="button" class="pill sm" id="openWaiting">대기 중 모두 열기</button>
+      </div>
+      <ul id="threads"></ul>
+    </aside>
+    <section class="board-wrap" aria-label="열린 대화창">
+      <div class="board-head"><span class="hint">목록에서 손님을 누르면 대화창이 열려요. 최대 4개까지 나란히 볼 수 있어요.</span><b class="hint" id="paneCount"></b></div>
+      <div class="board" id="board"></div>
+      <p class="board-empty" id="boardEmpty">열린 대화창이 없어요. 왼쪽 목록에서 손님을 골라 주세요.</p>
+    </section>
+  </div>
+
+  <details class="bk"><summary>고객센터 사용 안내</summary>
+    <p>대화창마다 따로 답장을 쓸 수 있어요. Ctrl+Enter(맥은 ⌘+Enter)로 바로 보낼 수 있어요. 답장을 쓰는 동안에는 손님 화면에 "관리자가 답장을 쓰고 있어요…"가 보여요.</p>
+    <p>새 메시지가 온 대화창은 테두리로 알려 줘요. 열린 대화창이 4개보다 적으면 새로 들어온 문의는 자동으로 열려요. Apps Script는 5초마다 새 메시지를 확인해서, 답장이 몇 초 늦게 보일 수 있어요.</p>
+    <p>하루 동안 새 메시지가 없는 대화는 '보관됨'으로 옮겨져요. 보관된 대화에 답장하거나 손님이 다시 메시지를 보내면 목록으로 돌아와요. 모든 메시지는 보낸 날로부터 7일 뒤 자동으로 지워져요.</p>
+  </details>
+  <details class="bk"><summary>상담 저장소 안내</summary>
+    <p>연결 진단 결과예요. 고객센터가 안 될 때 이 내용을 확인하세요.</p><pre class="diag" id="diag"></pre>
+    <p><b>Apps Script:</b> 상담은 <code>js/main.js</code>의 Apps Script 주소로 연결해요. 방법은 <code>README.md</code>의 '부록 B'에 있어요.</p>
+    <p>여러 사람이 동시에 보내도 메시지가 섞이지 않게 하나씩 순서대로 저장해요. 하루 동안 조용한 대화는 '보관됨'으로 옮기고, 보낸 지 7일 지난 메시지는 자동으로 지워요.</p>
+  </details>
+</div></section>
+<section class="band" data-tab="accounts" hidden><div class="wrap">
+  <div class="sec-h"><div><h1>계정 관리</h1><p>쇼핑몰에 가입한 계정과 최근 접속 기록이에요. 기본 정보·아이디·비밀번호를 따로 바꾸거나, 계정을 정지하고 지울 수 있어요.</p></div>
+    <div class="tools"><button class="pill sm" type="button" id="accReload">새로 고침</button></div></div>
+  <p class="inbox-status" id="accStatus" role="status">불러오는 중이에요…</p>
+  <div class="acc-sum" id="accSum"></div>
+  <div class="acc-tools"><label class="field acc-search">계정 찾기<input id="accQ" type="search" placeholder="아이디 또는 닉네임"></label>
+    <label class="field">보기<select id="accFilter"><option value="">전체</option><option value="admin">관리자</option><option value="member">회원</option><option value="today">오늘 접속</option><option value="locked">잠김·정지</option></select></label></div>
+  <div class="adm">
+    <div class="acc-list"><table class="atable stack" id="accTable"><thead><tr><th>아이디</th><th>닉네임</th><th>권한</th><th>상태</th><th>가입</th><th>마지막 접속</th><th>로그인 수</th></tr></thead><tbody></tbody></table></div>
+    <div class="aform acc-edit" id="accEdit" hidden>
+      <div class="acc-edit-h"><h2 id="eTitle">계정 수정</h2><button class="pill sm" type="button" id="eClose">닫기</button></div>
+      <p class="hint" id="eInfo"></p>
+      <form id="eBasic" class="acc-sub" novalidate>
+        <h3>기본 정보</h3>
+        <label class="field">닉네임<input id="eNick" maxlength="12"></label>
+        <label class="field">권한<select id="eRole"><option value="member">회원</option><option value="admin">관리자</option></select></label>
+        <label class="chk"><input type="checkbox" id="eDisabled"> 이용 정지 (로그인할 수 없어요)</label>
+        <span class="err" id="eErrB" role="alert"></span>
+        <div class="tools"><button class="pill main" type="submit">기본 정보 저장</button><button class="pill" type="button" id="eUnlock" hidden>잠금 풀기</button></div>
+      </form>
+      <form id="eIdForm" class="acc-sub" novalidate>
+        <h3>아이디 바꾸기</h3>
+        <label class="field" id="eIdCurRow" hidden>지금 비밀번호 <span class="hint">(내 계정은 확인이 필요해요)</span><input id="eIdCur" type="password" maxlength="64" autocomplete="current-password"></label>
+        <label class="field">새 로그인 아이디<input id="eId" maxlength="20" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+        <span class="err" id="eErrI" role="alert"></span>
+        <button class="pill main" type="submit">아이디 바꾸기</button>
+      </form>
+      <form id="ePwForm" class="acc-sub" novalidate>
+        <h3>비밀번호 바꾸기</h3>
+        <label class="field" id="ePwCurRow" hidden>지금 비밀번호<input id="ePwCur" type="password" maxlength="64" autocomplete="current-password"></label>
+        <label class="field">새 비밀번호 <span class="hint">(8자 이상)</span><input id="ePw" type="password" maxlength="64" autocomplete="new-password"></label>
+        <label class="field">새 비밀번호 확인<input id="ePw2" type="password" maxlength="64" autocomplete="new-password"></label>
+        <p class="hint" id="ePwHint" style="margin:0">다른 회원의 비밀번호는 지금 비밀번호 없이 새로 정해 줄 수 있어요. 그 회원은 다음 로그인 때 새 비밀번호로 바꾸라는 안내를 받아요.</p>
+        <span class="err" id="eErrP" role="alert"></span>
+        <div class="tools"><button class="pill main" type="submit">비밀번호 바꾸기</button><button class="pill sm" type="button" id="eGen">임시 비밀번호 만들기</button></div>
+      </form>
+      <div class="hint" id="eRecent"></div>
+      <button class="pill warn" type="button" id="eDel">이 계정 지우기</button>
+    </div>
+  </div>
+  <p class="hint">비밀번호를 바꿔 준 회원은 다음에 로그인할 때 새 비밀번호로 바꾸라는 안내를 받아요. 아이디·비밀번호를 바꾸거나 정지하면 그 계정의 로그인은 바로 풀려요.</p>
+</div></section>
+<section class="band" data-tab="analytics" hidden><div class="wrap">
+  <div class="sec-h"><div><h1>방문자 분석</h1><p>방문 기록을 계산해 손님의 특징과 많이 보는 페이지를 보여 주고, 무엇을 하면 좋을지 제안해요.</p></div>
+    <div class="tools">
+      <label class="hint" for="days">기간</label>
+      <select class="pill" id="days"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option><option value="0">전체</option></select>
+      <button type="button" class="pill main" id="dlBtn" disabled>보고서 내려받기 (.md)</button>
+    </div>
+  </div>
+
+  <div class="srcbar" role="group" aria-label="분석할 데이터">
+    <button type="button" class="pill sm" data-src="site" aria-pressed="true">쇼핑몰 방문 기록</button>
+    <button type="button" class="pill sm" data-src="file" aria-pressed="false">파일 불러오기 (CSV·JSON)</button>
+    <button type="button" class="pill sm" data-src="demo" aria-pressed="false">연습용 예시 데이터</button>
+  </div>
+  <div class="filerow" id="fileRow" hidden>
+    <input type="file" id="file" accept=".csv,.json,text/csv,application/json" aria-label="분석할 파일">
+    <p class="hint">구글 애널리틱스 등에서 내보낸 CSV·JSON을 불러와요. device, browser, os, country, timestamp, age, page_path, utm_source, session_duration, conversion 같은 컬럼 이름을 알아서 맞춰요. 파일은 이 화면에서만 읽고 어디에도 저장하지 않아요.</p>
+  </div>
+  <p class="inbox-status" id="anStatus" role="status">데이터를 불러오는 중이에요…</p>
+
+  <div id="report" aria-live="polite"></div>
+
+  <section class="asec" id="aiBox" hidden>
+    <div class="sec-h" style="margin-bottom:12px"><h2>마케팅 인사이트와 액션 플랜</h2>
+      <button type="button" class="pill" id="aiBtn">AI로 인사이트 만들기</button></div>
+    <p class="hint" id="aiNote" role="status"></p>
+    <div id="aiOut"></div>
+  </section>
+
+  <details class="bk"><summary>이 분석이 다루는 정보</summary>
+    <p>손님이 쇼핑몰을 둘러보면 기기 종류, 브라우저, OS, 기기의 시간대로 나눈 대략적인 위치, 방문 시각, 본 페이지, 들어온 경로, 머문 시간, 장바구니 담기·주문 여부가 이름 없이 기록돼요. IP, 이메일, 이름은 모으지 않아요. 관리자로 로그인한 동안의 방문은 기록하지 않아요.</p>
+    <p>숫자는 모두 이 페이지가 직접 계산하고, AI는 계산된 집계만 보고 해석과 제안을 써요. 방문이 100회보다 적은 항목에는 '표본 적음' 표시가 붙어요.</p>
+  </details>
+</div></section>
+<section class="band" data-tab="theme" hidden><div class="wrap"><div class="th-grid" data-tool-root></div></div></section>
+<section class="band" data-tab="banner" hidden><div class="wrap"><div class="th-grid" data-tool-root></div></div></section>
+<section class="band" data-tab="sitecheck" hidden><div class="wrap"><div class="th-grid" data-tool-root></div></div></section>
+</main>
+
+<div id="siteFooter"></div>
+<script src="js/core.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
