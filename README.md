@@ -4,6 +4,8 @@
 
 **사이트:** https://jinharang.github.io/HSYH-shop/
 
+**시연 영상:** [헤이시 직접 시연 영상](demo-video/헤이시_직접시연영상_hyperframes.mp4) (4분 18초)
+
 ## 화면
 - `index.html` 첫 화면 · `products.html` 상품 · `brand.html` 브랜드 · `cart.html` 장바구니
 - `coupons.html` 쿠폰 · `giftcard.html` 선물카드 · `reviews.html` 리뷰
